@@ -18,6 +18,18 @@ latest_release() {
   echo "${URL##*/}"
 }
 
+# ---------------------- Verify SHA256 checksum ----------------------
+# verify_checksum <file> <url of sha256sums.txt or <file>.sha256>
+verify_checksum() {
+  local EXPECTED
+  EXPECTED=$(curl -fsSL "$2" | awk -v f="$1" 'NF == 1 || $2 == f {print $1; exit}')
+  if [ -z "$EXPECTED" ] || ! echo "$EXPECTED  $1" | sha256sum -c --quiet -; then
+    echo "❌ Checksum verification failed for $1"
+    exit 1
+  fi
+  echo "🔒 Checksum verified: $1"
+}
+
 # ---------------------- Create system user ----------------------
 create_system_user() {
   if ! id "$1" &>/dev/null; then
@@ -68,6 +80,8 @@ install_node_exporter() {
   cd "$WORK_DIR" || exit 1
   wget -q https://github.com/prometheus/node_exporter/releases/download/$NODE_EXPORTER_VERSION/node_exporter-${NODE_EXPORTER_VERSION#v}.linux-${ARCH}.tar.gz
   check_success
+  verify_checksum node_exporter-${NODE_EXPORTER_VERSION#v}.linux-${ARCH}.tar.gz \
+    https://github.com/prometheus/node_exporter/releases/download/$NODE_EXPORTER_VERSION/sha256sums.txt
 
   echo "📌 Installing Node Exporter ($NODE_EXPORTER_VERSION)..."
   tar xf node_exporter-${NODE_EXPORTER_VERSION#v}.linux-${ARCH}.tar.gz
@@ -105,6 +119,8 @@ install_prometheus() {
   cd "$WORK_DIR" || exit 1
   wget -q https://github.com/prometheus/prometheus/releases/download/$PROMETHEUS_VERSION/prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}.tar.gz
   check_success
+  verify_checksum prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}.tar.gz \
+    https://github.com/prometheus/prometheus/releases/download/$PROMETHEUS_VERSION/sha256sums.txt
 
   tar xf prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}.tar.gz
   check_success
@@ -166,6 +182,8 @@ install_grafana() {
   cd "$WORK_DIR" || exit 1
   wget -q https://dl.grafana.com/oss/release/grafana_${GRAFANA_VERSION#v}_${ARCH}.deb
   check_success
+  verify_checksum grafana_${GRAFANA_VERSION#v}_${ARCH}.deb \
+    https://dl.grafana.com/oss/release/grafana_${GRAFANA_VERSION#v}_${ARCH}.deb.sha256
 
   # apt resolves the dependencies (musl, libfontconfig1, ...) and marks them as
   # automatically installed, so "apt-get autoremove" cleans them up on uninstall
