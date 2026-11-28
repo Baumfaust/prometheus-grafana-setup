@@ -183,20 +183,26 @@ configure_firewall() {
         fi
     done
     if $FIREWALL_RULES_ADDED; then
-        sudo cp /etc/iptables/rules.v4{,.bak.monitor}
-        TMP_FILE=$(mktemp)
+        if [ -f /etc/iptables/rules.v4 ]; then
+            sudo cp /etc/iptables/rules.v4{,.bak.monitor}
+            TMP_FILE=$(mktemp)
 
-        # shellcheck disable=SC2024 # We need to run the command as root
-        sudo iptables-save >"${TMP_FILE}"
-        sudo mv "${TMP_FILE}" /etc/iptables/rules.v4
-        echo "📌 Firewall rules updated and saved."
+            # shellcheck disable=SC2024 # We need to run the command as root
+            sudo iptables-save >"${TMP_FILE}"
+            check_success
+            sudo mv "${TMP_FILE}" /etc/iptables/rules.v4
+            check_success
+            echo "📌 Firewall rules updated and saved."
+        else
+            echo "⚠️ /etc/iptables/rules.v4 not found (iptables-persistent not installed?)."
+            echo "⚠️ Firewall rules are active but will be lost after a reboot."
+        fi
     else
         echo "📌 No new firewall rules to add. Firewall is up-to-date."
     fi
     echo "✅ Firewall configuration completed."
     echo "ℹ️ Cloud VMs (e.g. Oracle OCI, AWS, Azure, GCP) also need ports 3000/9090/9100"
     echo "   opened in the provider's network firewall. See README → Cloud Firewall."
-    check_success
 }
 # ---------------------- Final Status ----------------------
 display_status() {
@@ -229,5 +235,6 @@ main() {
   display_status
 }
 
-# Run main function and log output
-main | tee setup.log
+# Run main function and log output (pipefail: report failures of main, not of tee)
+set -o pipefail
+main 2>&1 | tee setup.log
