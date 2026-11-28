@@ -51,7 +51,7 @@ check_reboot_required() {
 # ---------------------- Update System ----------------------
 update_system() {
   echo "🚀 Updating System..."
-  sudo apt-get update && sudo apt-get upgrade -y
+  sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
   check_success
 
   # Check for reboot after upgrade
@@ -120,8 +120,11 @@ install_prometheus() {
   done
   rm -rf prometheus-${PROMETHEUS_VERSION#v}*
 
-  # Create Prometheus Configuration
-  sudo tee /etc/prometheus/prometheus.yml > /dev/null <<EOF
+  # Create Prometheus Configuration (keep an existing one on re-runs)
+  if [ -f /etc/prometheus/prometheus.yml ]; then
+    echo "📌 Keeping existing /etc/prometheus/prometheus.yml"
+  else
+    sudo tee /etc/prometheus/prometheus.yml > /dev/null <<EOF
 global:
   scrape_interval: 15s
 
@@ -130,6 +133,7 @@ scrape_configs:
     static_configs:
       - targets: ['localhost:9100']
 EOF
+  fi
 
   create_system_user prometheus
   sudo chown -R prometheus:prometheus /etc/prometheus /var/lib/prometheus
@@ -176,12 +180,13 @@ start_services() {
   sudo systemctl daemon-reload
   check_success
 
-  sudo systemctl enable --now node_exporter
-  check_success
-  sudo systemctl enable --now prometheus
-  check_success
-  sudo systemctl enable --now grafana-server
-  check_success
+  # restart (not just start) so re-runs pick up new binaries and unit files
+  for SERVICE in node_exporter prometheus grafana-server; do
+    sudo systemctl enable "$SERVICE"
+    check_success
+    sudo systemctl restart "$SERVICE"
+    check_success
+  done
 }
 
 # ---------------------- Configure Firewall ----------------------
@@ -234,9 +239,10 @@ display_status() {
   echo "--------------------------------------"
   echo "✅ Installation Complete!"
   echo "--------------------------------------"
-  echo "🌐 Access Grafana: http://$(curl -s ifconfig.me):3000"
-  echo "📊 Access Prometheus: http://$(curl -s ifconfig.me):9090"
-  echo "📈 Node Exporter Metrics: http://$(curl -s ifconfig.me):9100/metrics"
+  SERVER_IP=$(curl -s --max-time 5 ifconfig.me || hostname -I | awk '{print $1}')
+  echo "🌐 Access Grafana: http://${SERVER_IP}:3000 (default login: admin / admin)"
+  echo "📊 Access Prometheus: http://${SERVER_IP}:9090"
+  echo "📈 Node Exporter Metrics: http://${SERVER_IP}:9100/metrics"
   echo "--------------------------------------"
 
   # Show service statuses
