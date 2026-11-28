@@ -58,12 +58,13 @@ The script will:
 ---
 
 ## ❌ **Uninstall**  
-To remove all services and configurations:  
+To remove all services, binaries, configurations, data, Grafana (incl. dependencies such as `musl`) and the firewall rules:  
 ```
-sudo systemctl stop prometheus node_exporter grafana-server
-sudo systemctl disable prometheus node_exporter grafana-server
-sudo rm -rf /usr/local/bin/node_exporter /usr/local/bin/prometheus /etc/prometheus /var/lib/prometheus
-sudo apt remove --purge grafana -y
+./uninstall_monitoring.sh
+```
+Afterwards you can remove the cloned repository:  
+```
+cd ~ && rm -rf prometheus-grafana-setup
 ```
 
 ---

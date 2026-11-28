@@ -129,21 +129,20 @@ EOF
 
 # ---------------------- Install Grafana ----------------------
 install_grafana() {
-  echo "📌 Installing musl (dependency for Grafana)..."
-  sudo apt install musl -y
-  check_success
-
   echo "📌 Fetching Latest Grafana Version..."
   GRAFANA_VERSION=$(curl -s https://api.github.com/repos/grafana/grafana/releases/latest | grep -oP '"tag_name": "\K(.*)(?=")')
   check_success
 
   echo "📌 Installing Grafana ($GRAFANA_VERSION)..."
-  sudo wget https://dl.grafana.com/oss/release/grafana_${GRAFANA_VERSION#v}_${ARCH}.deb
+  cd "$WORK_DIR" || exit 1
+  wget -q https://dl.grafana.com/oss/release/grafana_${GRAFANA_VERSION#v}_${ARCH}.deb
   check_success
 
-  sudo dpkg -i grafana_${GRAFANA_VERSION#v}_${ARCH}.deb
+  # apt resolves the dependencies (musl, libfontconfig1, ...) and marks them as
+  # automatically installed, so "apt-get autoremove" cleans them up on uninstall
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ./grafana_${GRAFANA_VERSION#v}_${ARCH}.deb
   check_success
-  sudo rm -f grafana_${GRAFANA_VERSION#v}_${ARCH}.deb
+  rm -f grafana_${GRAFANA_VERSION#v}_${ARCH}.deb
 }
 
 # ---------------------- Start Services ----------------------
