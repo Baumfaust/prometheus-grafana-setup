@@ -8,6 +8,16 @@ check_success() {
   fi
 }
 
+# ---------------------- Get latest release tag from GitHub ----------------------
+# Follows the redirect of /releases/latest instead of using the GitHub API,
+# which is rate limited for unauthenticated requests (60/h, shared on CI runners)
+latest_release() {
+  local URL
+  URL=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$1/releases/latest") || return 1
+  [[ "${URL##*/}" == v* ]] || return 1
+  echo "${URL##*/}"
+}
+
 # ---------------------- Detect System Architecture ----------------------
 detect_architecture() {
   ARCH=$(uname -m)
@@ -43,7 +53,7 @@ update_system() {
 # ---------------------- Install Node Exporter ----------------------
 install_node_exporter() {
   echo "📌 Fetching Latest Node Exporter Version..."
-  NODE_EXPORTER_VERSION=$(curl -s https://api.github.com/repos/prometheus/node_exporter/releases/latest | grep -oP '"tag_name": "\K(.*)(?=")')
+  NODE_EXPORTER_VERSION=$(latest_release prometheus/node_exporter)
   check_success
 
   echo "📌 Downloading Node Exporter ($NODE_EXPORTER_VERSION)..."
@@ -77,7 +87,7 @@ EOF
 # ---------------------- Install Prometheus ----------------------
 install_prometheus() {
   echo "📌 Fetching Latest Prometheus Version..."
-  PROMETHEUS_VERSION=$(curl -s https://api.github.com/repos/prometheus/prometheus/releases/latest | grep -oP '"tag_name": "\K(.*)(?=")')
+  PROMETHEUS_VERSION=$(latest_release prometheus/prometheus)
   check_success
 
   echo "📌 Installing Prometheus ($PROMETHEUS_VERSION)..."
@@ -130,7 +140,7 @@ EOF
 # ---------------------- Install Grafana ----------------------
 install_grafana() {
   echo "📌 Fetching Latest Grafana Version..."
-  GRAFANA_VERSION=$(curl -s https://api.github.com/repos/grafana/grafana/releases/latest | grep -oP '"tag_name": "\K(.*)(?=")')
+  GRAFANA_VERSION=$(latest_release grafana/grafana)
   check_success
 
   echo "📌 Installing Grafana ($GRAFANA_VERSION)..."
