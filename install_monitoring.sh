@@ -47,14 +47,15 @@ install_node_exporter() {
   check_success
 
   echo "📌 Downloading Node Exporter ($NODE_EXPORTER_VERSION)..."
-  cd /usr/local/bin
-  sudo wget https://github.com/prometheus/node_exporter/releases/download/$NODE_EXPORTER_VERSION/node_exporter-${NODE_EXPORTER_VERSION#v}.linux-${ARCH}.tar.gz
+  cd "$WORK_DIR" || exit 1
+  wget -q https://github.com/prometheus/node_exporter/releases/download/$NODE_EXPORTER_VERSION/node_exporter-${NODE_EXPORTER_VERSION#v}.linux-${ARCH}.tar.gz
   check_success
 
   echo "📌 Installing Node Exporter ($NODE_EXPORTER_VERSION)..."
-  sudo tar xvf node_exporter-${NODE_EXPORTER_VERSION#v}.linux-${ARCH}.tar.gz
+  tar xf node_exporter-${NODE_EXPORTER_VERSION#v}.linux-${ARCH}.tar.gz
   check_success
-  sudo mv node_exporter-${NODE_EXPORTER_VERSION#v}.linux-${ARCH}/node_exporter .
+  sudo install -m 755 node_exporter-${NODE_EXPORTER_VERSION#v}.linux-${ARCH}/node_exporter /usr/local/bin/
+  check_success
   rm -rf node_exporter-${NODE_EXPORTER_VERSION#v}*
 
   # Create Node Exporter Service
@@ -81,15 +82,23 @@ install_prometheus() {
 
   echo "📌 Installing Prometheus ($PROMETHEUS_VERSION)..."
   sudo mkdir -p /etc/prometheus /var/lib/prometheus
-  cd /usr/local/bin
-  sudo wget https://github.com/prometheus/prometheus/releases/download/$PROMETHEUS_VERSION/prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}.tar.gz
+  cd "$WORK_DIR" || exit 1
+  wget -q https://github.com/prometheus/prometheus/releases/download/$PROMETHEUS_VERSION/prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}.tar.gz
   check_success
 
-  sudo tar xvf prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}.tar.gz
+  tar xf prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}.tar.gz
   check_success
-  sudo mv prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}/prometheus prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}/promtool .
-  sudo mv prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}/consoles prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}/console_libraries /etc/prometheus/
-  sudo rm -rf prometheus-${PROMETHEUS_VERSION#v}*
+  PROMETHEUS_DIR=prometheus-${PROMETHEUS_VERSION#v}.linux-${ARCH}
+  sudo install -m 755 "$PROMETHEUS_DIR/prometheus" "$PROMETHEUS_DIR/promtool" /usr/local/bin/
+  check_success
+  # consoles/console_libraries were removed from the release tarball in Prometheus 3.0
+  for DIR in consoles console_libraries; do
+    if [ -d "$PROMETHEUS_DIR/$DIR" ]; then
+      sudo rm -rf "/etc/prometheus/$DIR"
+      sudo mv "$PROMETHEUS_DIR/$DIR" /etc/prometheus/
+    fi
+  done
+  rm -rf prometheus-${PROMETHEUS_VERSION#v}*
 
   # Create Prometheus Configuration
   sudo tee /etc/prometheus/prometheus.yml > /dev/null <<EOF
@@ -206,6 +215,9 @@ display_status() {
 
 # Main function to execute all steps
 main() {
+  WORK_DIR=$(mktemp -d)
+  trap 'rm -rf "$WORK_DIR"' EXIT
+
   detect_architecture
   update_system
   install_node_exporter
