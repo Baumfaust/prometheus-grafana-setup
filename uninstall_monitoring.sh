@@ -29,6 +29,7 @@ remove_grafana() {
     sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y grafana
   fi
   sudo rm -rf /etc/grafana /var/lib/grafana /var/log/grafana
+  sudo rm -f /etc/apt/sources.list.d/grafana.list /etc/apt/keyrings/grafana.asc
 
   # Removes dependencies that were pulled in automatically (e.g. musl)
   sudo DEBIAN_FRONTEND=noninteractive apt-get autoremove -y

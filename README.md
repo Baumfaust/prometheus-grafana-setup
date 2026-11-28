@@ -48,6 +48,7 @@ The script will:
 ✨ **Service Management** – Enables & starts systemd services  
 ✨ **Logging Enabled** – Outputs to `setup.log`  
 ✨ **Verified Downloads** – SHA256 checksums of all downloads are checked  
+✨ **Grafana Updates via APT** – Installed from the official Grafana repository, updated with `apt upgrade`  
 ✨ **Unprivileged Services** – Prometheus & Node Exporter run as dedicated system users  
 ✨ **Safe Re-runs** – Updates to the latest versions and keeps your `prometheus.yml`  
 ✨ **Clean Uninstall** – `uninstall_monitoring.sh` removes everything again  

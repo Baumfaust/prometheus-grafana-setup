@@ -58,7 +58,7 @@ jobs:
           for SERVICE in prometheus node_exporter grafana-server; do
             ! systemctl is-active --quiet "$SERVICE" || { echo "❌ $SERVICE still running"; exit 1; }
           done
-          for FILE in /usr/local/bin/prometheus /usr/local/bin/node_exporter /etc/prometheus /var/lib/prometheus /etc/grafana; do
+          for FILE in /usr/local/bin/prometheus /usr/local/bin/node_exporter /etc/prometheus /var/lib/prometheus /etc/grafana /etc/apt/sources.list.d/grafana.list; do
             [ ! -e "$FILE" ] || { echo "❌ $FILE still exists"; exit 1; }
           done
           ! dpkg -s grafana &>/dev/null || { echo "❌ grafana package still installed"; exit 1; }

@@ -174,22 +174,21 @@ EOF
 
 # ---------------------- Install Grafana ----------------------
 install_grafana() {
-  echo "📌 Fetching Latest Grafana Version..."
-  GRAFANA_VERSION=$(latest_release grafana/grafana)
+  echo "📌 Adding Grafana APT repository..."
+  # apt verifies the packages with this key; updates come with "apt upgrade"
+  sudo mkdir -p /etc/apt/keyrings
+  curl -fsSL https://apt.grafana.com/gpg.key | sudo tee /etc/apt/keyrings/grafana.asc > /dev/null
+  check_success
+  echo "deb [signed-by=/etc/apt/keyrings/grafana.asc] https://apt.grafana.com stable main" \
+    | sudo tee /etc/apt/sources.list.d/grafana.list > /dev/null
+  sudo apt-get update
   check_success
 
-  echo "📌 Installing Grafana ($GRAFANA_VERSION)..."
-  cd "$WORK_DIR" || exit 1
-  wget -q https://dl.grafana.com/oss/release/grafana_${GRAFANA_VERSION#v}_${ARCH}.deb
-  check_success
-  verify_checksum grafana_${GRAFANA_VERSION#v}_${ARCH}.deb \
-    https://dl.grafana.com/oss/release/grafana_${GRAFANA_VERSION#v}_${ARCH}.deb.sha256
-
+  echo "📌 Installing Grafana..."
   # apt resolves the dependencies (musl, libfontconfig1, ...) and marks them as
   # automatically installed, so "apt-get autoremove" cleans them up on uninstall
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ./grafana_${GRAFANA_VERSION#v}_${ARCH}.deb
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y grafana
   check_success
-  rm -f grafana_${GRAFANA_VERSION#v}_${ARCH}.deb
 }
 
 # ---------------------- Start Services ----------------------
