@@ -47,6 +47,10 @@ The script will:
 ✨ **Firewall Rules** – **Only if** iptables is installed  
 ✨ **Service Management** – Enables & starts systemd services  
 ✨ **Logging Enabled** – Outputs to `setup.log`  
+✨ **Verified Downloads** – SHA256 checksums of all downloads are checked  
+✨ **Unprivileged Services** – Prometheus & Node Exporter run as dedicated system users  
+✨ **Safe Re-runs** – Updates to the latest versions and keeps your `prometheus.yml`  
+✨ **Clean Uninstall** – `uninstall_monitoring.sh` removes everything again  
 
 ---
 
