@@ -18,6 +18,14 @@ latest_release() {
   echo "${URL##*/}"
 }
 
+# ---------------------- Create system user ----------------------
+create_system_user() {
+  if ! id "$1" &>/dev/null; then
+    sudo useradd --system --no-create-home --shell /usr/sbin/nologin "$1"
+    check_success
+  fi
+}
+
 # ---------------------- Detect System Architecture ----------------------
 detect_architecture() {
   ARCH=$(uname -m)
@@ -67,6 +75,7 @@ install_node_exporter() {
   sudo install -m 755 node_exporter-${NODE_EXPORTER_VERSION#v}.linux-${ARCH}/node_exporter /usr/local/bin/
   check_success
   rm -rf node_exporter-${NODE_EXPORTER_VERSION#v}*
+  create_system_user node_exporter
 
   # Create Node Exporter Service
   sudo tee /etc/systemd/system/node_exporter.service > /dev/null <<EOF
@@ -75,7 +84,8 @@ Description=Node Exporter
 After=network.target
 
 [Service]
-User=root
+User=node_exporter
+Group=node_exporter
 ExecStart=/usr/local/bin/node_exporter
 Restart=always
 
@@ -121,6 +131,10 @@ scrape_configs:
       - targets: ['localhost:9100']
 EOF
 
+  create_system_user prometheus
+  sudo chown -R prometheus:prometheus /etc/prometheus /var/lib/prometheus
+  check_success
+
   # Create Prometheus Service
   sudo tee /etc/systemd/system/prometheus.service > /dev/null <<EOF
 [Unit]
@@ -128,7 +142,8 @@ Description=Prometheus
 After=network.target
 
 [Service]
-User=root
+User=prometheus
+Group=prometheus
 ExecStart=/usr/local/bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/var/lib/prometheus
 Restart=always
 

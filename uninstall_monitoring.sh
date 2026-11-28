@@ -15,6 +15,11 @@ remove_prometheus() {
   echo "📌 Removing Prometheus and Node Exporter..."
   sudo rm -f /usr/local/bin/prometheus /usr/local/bin/promtool /usr/local/bin/node_exporter
   sudo rm -rf /etc/prometheus /var/lib/prometheus
+  for USER_NAME in prometheus node_exporter; do
+    if id "$USER_NAME" &>/dev/null; then
+      sudo userdel "$USER_NAME"
+    fi
+  done
 }
 
 # ---------------------- Remove Grafana ----------------------
