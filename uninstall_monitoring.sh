@@ -78,6 +78,7 @@ main() {
   echo "--------------------------------------"
   echo "✅ Uninstall Complete!"
   echo "--------------------------------------"
+  echo "ℹ️ Ports opened in your cloud provider's firewall (e.g. OCI security list) must be closed there manually."
   echo "ℹ️ To remove this repository as well, run:"
   echo "   cd ~ && rm -rf \"$SCRIPT_DIR\""
 }

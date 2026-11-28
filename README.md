@@ -57,6 +57,31 @@ The script will:
 
 ---
 
+## ☁️ **Cloud Firewall (OCI, AWS, Azure, GCP)**  
+The script only configures the **host firewall** (iptables). Cloud providers filter traffic a second time
+in their network layer, so the ports must also be opened there – otherwise the web pages just time out.
+
+| Provider | Where to open the ports |
+|----------|-------------------------|
+| **Oracle Cloud (OCI)** | Networking → Virtual Cloud Networks → *your VCN* → Security Lists → *Default Security List* → **Add Ingress Rules** |
+| **AWS** | EC2 → Security Groups → *instance security group* → Inbound rules |
+| **Azure** | VM → Networking → Inbound port rules (NSG) |
+| **GCP** | VPC network → Firewall → Create firewall rule |
+
+Example ingress rules for **OCI**:
+
+| Stateless | Source CIDR | IP Protocol | Source Port Range | Destination Port Range | Description |
+|-----------|-------------|-------------|-------------------|------------------------|-------------|
+| No | `0.0.0.0/0` | TCP | All | `3000` | Grafana |
+| No | `0.0.0.0/0` | TCP | All | `9090` | Prometheus |
+| No | `0.0.0.0/0` | TCP | All | `9100` | Node Exporter Metrics |
+
+> ⚠️ Prometheus (9090) and Node Exporter (9100) have **no authentication**. If possible, restrict the
+> source CIDR to your own IP instead of `0.0.0.0/0`, or only open Grafana (3000).
+> Also change the default Grafana login (`admin` / `admin`) right after the first login.
+
+---
+
 ## ❌ **Uninstall**  
 To remove all services, binaries, configurations, data, Grafana (incl. dependencies such as `musl`) and the firewall rules:  
 ```
@@ -66,6 +91,7 @@ Afterwards you can remove the cloned repository:
 ```
 cd ~ && rm -rf prometheus-grafana-setup
 ```
+Ports opened in your cloud provider's firewall (see above) have to be closed there manually.
 
 ---
 

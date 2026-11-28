@@ -194,6 +194,8 @@ configure_firewall() {
         echo "📌 No new firewall rules to add. Firewall is up-to-date."
     fi
     echo "✅ Firewall configuration completed."
+    echo "ℹ️ Cloud VMs (e.g. Oracle OCI, AWS, Azure, GCP) also need ports 3000/9090/9100"
+    echo "   opened in the provider's network firewall. See README → Cloud Firewall."
     check_success
 }
 # ---------------------- Final Status ----------------------
